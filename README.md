@@ -79,3 +79,18 @@ missing, so it never crashes at startup.
 | Traffic | Time-of-day heuristic | Estimate (labelled) |
 | Road risk | Distance + average speed | Estimate (labelled) |
 | ML training data | Generated from risk formula | Synthetic (documented) |
+
+## Deploy online (Render, free)
+
+The repo includes a `render.yaml` Blueprint, so deployment is mostly
+clicking:
+
+1. Sign in at [render.com](https://render.com) with your GitHub account.
+2. Click **New → Blueprint** and select this repository.
+3. Render reads `render.yaml`, builds the app (including training the ML
+   model), and gives you a public `https://smart-logistics-ai.onrender.com`
+   style URL. Every push to `main` redeploys automatically.
+
+Free-tier notes: the service sleeps after 15 minutes without traffic and
+takes about a minute to wake, and the SQLite database resets when the
+service restarts — fine for a demo/portfolio link.
