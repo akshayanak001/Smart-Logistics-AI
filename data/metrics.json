@@ -1,0 +1,6 @@
+{
+  "rows": 4000,
+  "mean_absolute_error": 3.68,
+  "r2_score": 0.858,
+  "note": "Synthetic dataset generated from the documented risk formula plus noise; see ml_model.generate_dataset."
+}

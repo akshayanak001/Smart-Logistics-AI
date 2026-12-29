@@ -1,471 +1,220 @@
-from flask import Flask, render_template, request
-import sqlite3
-import joblib
-import requests
-import pandas as pd
+"""Smart Logistics AI — reworked.
 
-from database import (
-    initialize_database,
-    save_route_analysis,
-    save_accessibility_analysis,
-)
+Flask application factory: importing this module has no side effects (no
+database creation, no model loading), debug mode comes from the environment,
+and all paths are resolved relative to the project, not the cwd.
+"""
+from __future__ import annotations
 
-app = Flask(__name__)
+import os
+import secrets
+from pathlib import Path
 
-initialize_database()
+from flask import (Flask, abort, jsonify, render_template, request, session)
 
-MODEL_FILE = "route_risk_model.pkl"
-ml_model = joblib.load(MODEL_FILE)
+import database
+import services
+from ml_model import predict_ml_risk
+from risk import (calculate_risk_score, road_risk, traffic_risk,
+                  vehicle_risk)
+from validation import (ValidationError, validate_accessibility_form,
+                        validate_route_form)
 
-NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
-OSRM_URL = "https://router.project-osrm.org/route/v1/driving"
-API_HEADERS = {
-    "User-Agent": "Smart-Logistics-AI/1.0 (educational final-year project)"
-}
-
-
-@app.route("/")
-def home():
-    return render_template("index.html")
+BASE_DIR = Path(__file__).resolve().parent
 
 
-@app.route("/route-analysis")
-def route_analysis():
-    return render_template("route_analysis.html")
-
-
-@app.route("/accessibility")
-def accessibility():
-    return render_template("accessibility.html")
-
-
-@app.route("/analytics")
-def analytics():
-    connection = sqlite3.connect("smart_logistics.db")
-    cursor = connection.cursor()
-
-    total_routes = cursor.execute(
-        "SELECT COUNT(*) FROM route_analyses"
-    ).fetchone()[0]
-
-    total_accessibility = cursor.execute(
-        "SELECT COUNT(*) FROM accessibility_analyses"
-    ).fetchone()[0]
-
-    average_risk = cursor.execute(
-        "SELECT AVG(overall_risk) FROM route_analyses"
-    ).fetchone()[0] or 0
-
-    low_risk = cursor.execute(
-        "SELECT COUNT(*) FROM route_analyses WHERE risk_level='Low'"
-    ).fetchone()[0]
-    medium_risk = cursor.execute(
-        "SELECT COUNT(*) FROM route_analyses WHERE risk_level='Medium'"
-    ).fetchone()[0]
-    high_risk = cursor.execute(
-        "SELECT COUNT(*) FROM route_analyses WHERE risk_level='High'"
-    ).fetchone()[0]
-
-    average_accessibility = cursor.execute(
-        "SELECT AVG(accessibility_score) FROM accessibility_analyses"
-    ).fetchone()[0] or 0
-
-    low_weather = cursor.execute(
-        "SELECT COUNT(*) FROM route_analyses WHERE weather_risk='Low'"
-    ).fetchone()[0]
-    medium_weather = cursor.execute(
-        "SELECT COUNT(*) FROM route_analyses WHERE weather_risk='Medium'"
-    ).fetchone()[0]
-    high_weather = cursor.execute(
-        "SELECT COUNT(*) FROM route_analyses WHERE weather_risk='High'"
-    ).fetchone()[0]
-
-    connection.close()
-
-    return render_template(
-        "analytics.html",
-        total_routes=total_routes,
-        total_accessibility=total_accessibility,
-        average_risk=round(average_risk),
-        average_accessibility=round(average_accessibility),
-        low_risk=low_risk,
-        medium_risk=medium_risk,
-        high_risk=high_risk,
-        low_weather=low_weather,
-        medium_weather=medium_weather,
-        high_weather=high_weather,
+def create_app(config: dict | None = None) -> Flask:
+    app = Flask(__name__)
+    app.config.update(
+        SECRET_KEY=os.environ.get("SECRET_KEY", secrets.token_hex(32)),
+        DATABASE_PATH=str(database.DEFAULT_DB_PATH),
+        MAX_CONTENT_LENGTH=64 * 1024,
     )
+    if config:
+        app.config.update(config)
 
+    database.initialize_database(app.config["DATABASE_PATH"])
 
-def geocode_location(location):
-    """Convert a user-entered place/address into real coordinates."""
-    location = (location or "").strip()
-    if not location:
-        return None
+    @app.before_request
+    def csrf_protect():
+        if request.method == "POST":
+            token = session.get("csrf_token")
+            if not token or not secrets.compare_digest(
+                    token, request.form.get("csrf_token", "")):
+                abort(400, "Invalid or missing form token. Reload the page and try again.")
 
-    response = requests.get(
-        NOMINATIM_URL,
-        params={
-            "q": location,
-            "format": "jsonv2",
-            "limit": 1,
-            "countrycodes": "in",
-        },
-        headers=API_HEADERS,
-        timeout=15,
-    )
-    response.raise_for_status()
-    data = response.json()
+    @app.context_processor
+    def inject_csrf():
+        if "csrf_token" not in session:
+            session["csrf_token"] = secrets.token_hex(16)
+        return {"csrf_token": session["csrf_token"]}
 
-    if not data:
-        return None
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
 
-    return {
-        "lat": float(data[0]["lat"]),
-        "lon": float(data[0]["lon"]),
-        "display_name": data[0].get("display_name", location),
-    }
+    # ------------------------------------------------------------- pages
+    @app.route("/")
+    def home():
+        return render_template("index.html")
 
+    @app.route("/route-analysis")
+    def route_analysis():
+        return render_template("route_analysis.html", form={}, error=None)
 
-def format_duration(seconds):
-    total_minutes = max(1, round(float(seconds) / 60))
-    hours = total_minutes // 60
-    minutes = total_minutes % 60
-    return f"{hours}h {minutes}m" if hours else f"{minutes}m"
+    @app.route("/accessibility")
+    def accessibility():
+        return render_template("accessibility.html", form={}, error=None)
 
+    @app.route("/analytics")
+    def analytics():
+        summary = database.analytics_summary(app.config["DATABASE_PATH"])
+        return render_template("analytics.html", **summary)
 
-def get_real_route(start_location, destination):
-    """Get actual road distance, travel time and route geometry from OSRM."""
-    try:
-        start = geocode_location(start_location)
-        end = geocode_location(destination)
+    @app.route("/api/health")
+    def health():
+        return jsonify(status="ok")
 
-        if not start:
-            return {"error": f"Could not find the starting location: {start_location}"}
-        if not end:
-            return {"error": f"Could not find the destination: {destination}"}
+    # ---------------------------------------------------------- analysis
+    @app.route("/analyze-route", methods=["POST"])
+    def analyze_route():
+        try:
+            data = validate_route_form(request.form)
+        except ValidationError as exc:
+            return render_template("route_analysis.html", form=request.form,
+                                   error=str(exc)), 400
+        try:
+            start = services.geocode_location(data["start_location"])
+            if not start:
+                raise services.ServiceError(
+                    f"Could not find the starting location: {data['start_location']}")
+            end = services.geocode_location(data["destination"])
+            if not end:
+                raise services.ServiceError(
+                    f"Could not find the destination: {data['destination']}")
+            routes = services.get_routes(start, end)
+            weather = services.get_weather(end["lat"], end["lon"],
+                                           data["delivery_date"])
+        except services.ServiceError as exc:
+            return render_template("route_analysis.html", form=request.form,
+                                   error=str(exc)), 503
 
-        route_url = (
-            f"{OSRM_URL}/"
-            f"{start['lon']},{start['lat']};"
-            f"{end['lon']},{end['lat']}"
-        )
+        traffic = traffic_risk(data["preferred_time"], data["priority"])
+        vehicle = vehicle_risk(data["vehicle_type"], data["package_weight"])
 
-        response = requests.get(
-            route_url,
-            params={
-                "overview": "full",
-                "geometries": "geojson",
-                "alternatives": "true",
-                "steps": "false",
-            },
-            headers=API_HEADERS,
-            timeout=30,
-        )
-        response.raise_for_status()
-        data = response.json()
-
-        if data.get("code") != "Ok":
-            return {"error": "The road-routing service could not calculate a route."}
-
-        routes = []
-        for index, route in enumerate(data.get("routes", [])):
-            duration = float(route["duration"])
-            routes.append(
-                {
-                    "id": index + 1,
-                    "name": "Primary Route" if index == 0 else f"Alternative Route {index}",
-                    "type": "Primary" if index == 0 else "Alternative",
-                    "distance": round(route["distance"] / 1000, 2),
-                    "time": format_duration(duration),
-                    "duration_seconds": duration,
-                    "geometry": route.get("geometry"),
-                }
-            )
-
-        if not routes:
-            return {"error": "No drivable road route was returned."}
+        # Risk is computed per route from that route's own distance/speed,
+        # so alternatives genuinely differ.
+        for route in routes:
+            route_road = road_risk(route["distance"], route["duration_seconds"])
+            score, level = calculate_risk_score(
+                traffic, weather["risk"], route_road, vehicle, data["priority"])
+            route["road_risk"] = route_road
+            route["risk"] = score
+            route["risk_level"] = level
 
         primary = routes[0]
-        return {
+        overall_risk, risk_level = primary["risk"], primary["risk_level"]
+        ml = predict_ml_risk(primary["distance"], traffic, weather["risk"],
+                             primary["road_risk"], vehicle,
+                             data["package_weight"], data["priority"])
+
+        recommended, recommendation = recommend(routes, data["route_preference"])
+        result = {
+            **data,
+            "delivery_date": data["delivery_date"].isoformat(),
             "distance": primary["distance"],
             "travel_time": primary["time"],
-            "duration_seconds": primary["duration_seconds"],
             "geometry": primary["geometry"],
-            "routes": routes,
             "start_coordinates": [start["lat"], start["lon"]],
             "destination_coordinates": [end["lat"], end["lon"]],
             "start_display_name": start["display_name"],
             "destination_display_name": end["display_name"],
+            "traffic": traffic,
+            "weather": weather["label"],
+            "weather_risk": weather["risk"],
+            "weather_note": weather["note"],
+            "precipitation_mm": weather["precipitation_mm"],
+            "precipitation_probability": weather["precipitation_probability"],
+            "wind_kmh": weather["wind_kmh"],
+            "road_risk": primary["road_risk"],
+            "vehicle_risk": vehicle,
+            "overall_risk": overall_risk,
+            "risk_level": risk_level,
+            "ml_risk_score": ml[0] if ml else None,
+            "ml_risk_level": ml[1] if ml else None,
+            "route_options": routes,
+            "recommended_route": recommended,
+            "recommendation": recommendation,
+            "traffic_note": "Traffic is a time-of-day estimate, not live traffic data.",
         }
+        database.save_route_analysis(result, app.config["DATABASE_PATH"])
+        return render_template("results.html", result=result)
 
-    except requests.RequestException as exc:
-        print("Routing service error:", exc)
-        return {"error": "Unable to contact the routing service. Check your internet connection and try again."}
-    except Exception as exc:
-        print("Route processing error:", exc)
-        return {"error": "An unexpected error occurred while calculating the route."}
-
-
-def analyze_traffic(preferred_time, priority):
-    if priority == "Urgent":
-        return "High"
-
-    if preferred_time:
+    @app.route("/analyze-accessibility", methods=["POST"])
+    def analyze_accessibility():
         try:
-            hour = int(preferred_time.split(":")[0])
-            if 7 <= hour <= 10 or 17 <= hour <= 20:
-                return "High"
-        except (ValueError, IndexError):
-            pass
+            data = validate_accessibility_form(request.form)
+        except ValidationError as exc:
+            return render_template("accessibility.html", form=request.form,
+                                   error=str(exc)), 400
+        try:
+            place = services.geocode_location(data["location"])
+            if not place:
+                raise services.ServiceError(
+                    f"Could not find the location: {data['location']}")
+            access = services.get_accessibility(place["lat"], place["lon"],
+                                                data["radius_m"])
+        except services.ServiceError as exc:
+            return render_template("accessibility.html", form=request.form,
+                                   error=str(exc)), 503
+        result = {**data, **access,
+                  "display_name": place["display_name"],
+                  "coordinates": [place["lat"], place["lon"]]}
+        database.save_accessibility_analysis(result, app.config["DATABASE_PATH"])
+        return render_template("accessibility_result.html", result=result)
 
-    return "Moderate"
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template("error.html", code=404,
+                               message="That page does not exist."), 404
 
-
-def analyze_weather(delivery_date):
-    try:
-        day = int(delivery_date.split("-")[2])
-    except (ValueError, IndexError):
-        day = 1
-
-    if day % 5 == 0:
-        return "Heavy Rain", "High"
-    if day % 3 == 0:
-        return "Light Rain", "Medium"
-    return "Partly Cloudy", "Low"
-
-
-def analyze_road_condition(distance):
-    if distance > 300:
-        return "Medium"
-    return "Low"
-
-
-def analyze_vehicle_risk(vehicle_type, package_weight):
-    try:
-        weight = float(package_weight)
-    except (TypeError, ValueError):
-        weight = 0
-
-    if vehicle_type == "Bike" and weight > 20:
-        return "High"
-    if vehicle_type == "Delivery Van" and weight > 500:
-        return "Medium"
-    if vehicle_type == "Truck" and weight > 2000:
-        return "Medium"
-    return "Low"
+    return app
 
 
-def calculate_risk_score(traffic, weather_risk, road_risk, vehicle_risk, priority):
-    values = {"Low": 20, "Medium": 50, "High": 80}
-    priority_values = {"Normal": 0, "High": 8, "Urgent": 15}
+def recommend(routes: list[dict], preference: str) -> tuple[dict, str]:
+    if preference == "Shortest Distance":
+        return (min(routes, key=lambda r: r["distance"]),
+                "Shortest road distance, as requested.")
+    if preference == "Fastest Delivery":
+        return (min(routes, key=lambda r: r["duration_seconds"]),
+                "Fastest travel time, as requested.")
+    if preference == "Safer Route":
+        return (min(routes, key=lambda r: (r["risk"], r["duration_seconds"])),
+                "Lowest calculated risk score; travel time breaks ties.")
 
-    score = (
-        values.get(traffic, 20) * 0.25
-        + values.get(weather_risk, 20) * 0.30
-        + values.get(road_risk, 20) * 0.20
-        + values.get(vehicle_risk, 20) * 0.15
-        + priority_values.get(priority, 0) * 0.10
-    )
-    score = round(score)
+    def normalised(value, low, high):
+        return 0 if high == low else (value - low) / (high - low)
 
-    if score <= 35:
-        level = "Low"
-    elif score <= 65:
-        level = "Medium"
-    else:
-        level = "High"
-    return score, level
+    distances = [r["distance"] for r in routes]
+    durations = [r["duration_seconds"] for r in routes]
 
+    def balanced(route):
+        return (
+            normalised(route["distance"], min(distances), max(distances)) * 0.30
+            + normalised(route["duration_seconds"], min(durations), max(durations)) * 0.30
+            + (route["risk"] / 100) * 0.40
+        )
 
-def predict_ml_risk(distance, traffic, weather_risk, road_risk, vehicle_risk, package_weight, priority):
-    try:
-        weight = float(package_weight)
-    except (TypeError, ValueError):
-        weight = 0
-
-    input_data = pd.DataFrame(
-        {
-            "distance": [distance],
-            "traffic": [traffic],
-            "weather_risk": [weather_risk],
-            "road_risk": [road_risk],
-            "vehicle_risk": [vehicle_risk],
-            "package_weight": [weight],
-            "priority": [priority],
-        }
-    )
-
-    prediction = round(float(ml_model.predict(input_data)[0]))
-    prediction = max(0, min(100, prediction))
-
-    if prediction <= 35:
-        level = "Low"
-    elif prediction <= 65:
-        level = "Medium"
-    else:
-        level = "High"
-
-    return prediction, level
-
-
-@app.route("/analyze-route", methods=["POST"])
-def analyze_route():
-    start_location = request.form.get("start_location", "").strip()
-    destination = request.form.get("destination", "").strip()
-    goods_type = request.form.get("goods_type", "").strip()
-    package_weight = request.form.get("package_weight", "0").strip()
-    vehicle_type = request.form.get("vehicle_type", "").strip()
-    delivery_date = request.form.get("delivery_date", "").strip()
-    preferred_time = request.form.get("preferred_time", "").strip()
-    priority = request.form.get("priority", "Normal")
-    route_preference = request.form.get("route_preference", "Balanced Recommendation")
-
-    if not start_location or not destination:
-        return render_template(
-            "route_analysis.html",
-            error="Please enter both starting location and destination.",
-        ), 400
-
-    route_data = get_real_route(start_location, destination)
-    if route_data.get("error"):
-        return render_template("route_analysis.html", error=route_data["error"]), 503
-
-    distance = route_data["distance"]
-    travel_time = route_data["travel_time"]
-    actual_routes = route_data["routes"]
-
-    traffic = analyze_traffic(preferred_time, priority)
-    weather, weather_risk = analyze_weather(delivery_date)
-    road_risk = analyze_road_condition(distance)
-    vehicle_risk = analyze_vehicle_risk(vehicle_type, package_weight)
-
-    overall_risk, risk_level = calculate_risk_score(
-        traffic, weather_risk, road_risk, vehicle_risk, priority
-    )
-    ml_risk_score, ml_risk_level = predict_ml_risk(
-        distance,
-        traffic,
-        weather_risk,
-        road_risk,
-        vehicle_risk,
-        package_weight,
-        priority,
-    )
-
-    route_options = []
-    for index, actual_route in enumerate(actual_routes):
-        route_copy = dict(actual_route)
-        route_risk_score = overall_risk if index == 0 else max(0, min(100, overall_risk + index * 3))
-        route_copy["risk"] = route_risk_score
-        if route_risk_score <= 35:
-            route_copy["risk_level"] = "Low"
-        elif route_risk_score <= 65:
-            route_copy["risk_level"] = "Medium"
-        else:
-            route_copy["risk_level"] = "High"
-        route_options.append(route_copy)
-
-    if route_preference == "Shortest Distance":
-        recommended_route = min(route_options, key=lambda route: route["distance"])
-        recommendation = "The shortest route returned by the road-routing service is recommended because the selected preference prioritizes minimum road distance."
-    elif route_preference == "Fastest Delivery":
-        recommended_route = min(route_options, key=lambda route: route["duration_seconds"])
-        recommendation = "The fastest route returned by the road-routing service is recommended because the selected preference prioritizes travel time."
-    elif route_preference == "Safer Route":
-        recommended_route = min(route_options, key=lambda route: route["risk"])
-        recommendation = "The route with the lowest calculated route-risk score among the routes returned by the routing service is recommended."
-    else:
-        min_distance = min(route["distance"] for route in route_options)
-        max_distance = max(route["distance"] for route in route_options)
-        min_time = min(route["duration_seconds"] for route in route_options)
-        max_time = max(route["duration_seconds"] for route in route_options)
-
-        def balanced_score(route):
-            distance_component = 0 if max_distance == min_distance else (route["distance"] - min_distance) / (max_distance - min_distance)
-            time_component = 0 if max_time == min_time else (route["duration_seconds"] - min_time) / (max_time - min_time)
-            return distance_component * 0.30 + time_component * 0.30 + (route["risk"] / 100) * 0.40
-
-        recommended_route = min(route_options, key=balanced_score)
-        recommendation = "The balanced recommendation considers actual road distance, actual routing-service travel time and calculated route-risk score."
-
-    result = {
-        "start_location": start_location,
-        "destination": destination,
-        "goods_type": goods_type,
-        "package_weight": package_weight,
-        "vehicle_type": vehicle_type,
-        "delivery_date": delivery_date,
-        "preferred_time": preferred_time,
-        "priority": priority,
-        "route_preference": route_preference,
-        "distance": distance,
-        "travel_time": travel_time,
-        "time": travel_time,
-        "duration_seconds": route_data["duration_seconds"],
-        "geometry": route_data["geometry"],
-        "start_coordinates": route_data["start_coordinates"],
-        "destination_coordinates": route_data["destination_coordinates"],
-        "start_display_name": route_data["start_display_name"],
-        "destination_display_name": route_data["destination_display_name"],
-        "traffic": traffic,
-        "weather": weather,
-        "weather_risk": weather_risk,
-        "road_risk": road_risk,
-        "vehicle_risk": vehicle_risk,
-        "overall_risk": overall_risk,
-        "risk_level": risk_level,
-        "ml_risk_score": ml_risk_score,
-        "ml_risk_level": ml_risk_level,
-        "route_options": route_options,
-        "recommended_route": recommended_route,
-        "recommendation": recommendation,
-        "route_source": "OpenStreetMap Nominatim + OSRM",
-        "traffic_note": "Traffic level is a project intelligence estimate based on selected delivery time and priority; it is not live traffic data.",
-    }
-
-    save_route_analysis(result)
-    return render_template("results.html", result=result)
-
-
-@app.route("/analyze-accessibility", methods=["POST"])
-def analyze_accessibility():
-    location = request.form.get("location", "").strip()
-    user_type = request.form.get("user_type", "").strip()
-    distance_range = request.form.get("distance_range", "").strip()
-
-    ramp_score = 82
-    pathway_score = 75
-    facility_score = 79
-    signage_score = 70
-    score = round((ramp_score + pathway_score + facility_score + signage_score) / 4)
-
-    if score >= 80:
-        level = "Highly Accessible"
-        recommendation = "The selected location shows good overall accessibility with reasonable access to pathways, facilities and mobility-support features."
-    elif score >= 60:
-        level = "Moderately Accessible"
-        recommendation = "The location provides moderate accessibility. Improving pathways, signage and mobility facilities could provide a better experience."
-    else:
-        level = "Needs Improvement"
-        recommendation = "The location may require accessibility improvements, particularly in mobility access, pathways and supporting facilities."
-
-    result = {
-        "location": location,
-        "user_type": user_type,
-        "distance_range": distance_range,
-        "score": score,
-        "level": level,
-        "ramp_score": ramp_score,
-        "pathway_score": pathway_score,
-        "facility_score": facility_score,
-        "signage_score": signage_score,
-        "recommendation": recommendation,
-    }
-
-    save_accessibility_analysis(result)
-    return render_template("accessibility_result.html", result=result)
+    return (min(routes, key=balanced),
+            "Balanced across distance (30%), travel time (30%) and risk (40%).")
 
 
 if __name__ == "__main__":
-    app.run(debug=True, use_reloader=False)
+    create_app().run(
+        host=os.environ.get("HOST", "127.0.0.1"),
+        port=int(os.environ.get("PORT", "5000")),
+        debug=os.environ.get("FLASK_DEBUG", "0") == "1",
+    )

@@ -1,1 +1,47 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accessibility Intelligence</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"><style>body{background:#f4f7fb}.card{border:0;border-radius:18px;box-shadow:0 7px 22px rgba(0,0,0,.07)}.hero{background:linear-gradient(135deg,#198754,#0d6efd);color:#fff;padding:50px 20px}</style></head><body><nav class="navbar navbar-dark bg-dark"><div class="container"><a class="navbar-brand fw-bold" href="/"><i class="bi bi-truck"></i> Smart Logistics AI</a><a class="btn btn-outline-light btn-sm" href="/">Home</a></div></nav><section class="hero text-center"><div class="container"><h1>Accessibility Intelligence</h1><p class="mb-0">Evaluate accessibility factors for a selected location.</p></div></section><div class="container py-5"><div class="card p-4 p-md-5"><h3 class="mb-4">Accessibility Analysis</h3><form method="POST" action="/analyze-accessibility"><div class="row g-4"><div class="col-md-6"><label class="form-label fw-semibold">Location *</label><input class="form-control" name="location" placeholder="e.g. Salem" required></div><div class="col-md-6"><label class="form-label fw-semibold">Accessibility Requirement *</label><select class="form-select" name="user_type" required><option value="">Select requirement</option><option>Wheelchair Access</option><option>Visual Accessibility</option><option>General Accessibility</option></select></div><div class="col-md-6"><label class="form-label">Analysis Distance</label><select class="form-select" name="distance_range"><option>1 km</option><option>3 km</option><option>5 km</option><option>10 km</option></select></div><div class="col-12"><div class="alert alert-info">The prototype evaluates ramp access, pathways, facilities and signage using the project's accessibility intelligence model.</div></div><div class="col-12 text-center"><button class="btn btn-success btn-lg px-5"><i class="bi bi-universal-access"></i> Analyze Accessibility</button></div></div></form></div></div></body></html>
+{% extends "base.html" %}
+{% block title %}Accessibility · Smart Logistics AI{% endblock %}
+{% block content %}
+<section class="hero" style="padding:52px 0 64px">
+  <div class="wrap">
+    <div class="eyebrow">Accessibility intelligence</div>
+    <h1 style="font-size:2.2rem">How accessible is this place, really?</h1>
+    <p>Scored from real OpenStreetMap data — wheelchair-accessible places, accessible
+       toilets, health facilities, transport stops and tactile paving nearby.</p>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="card form-card pull-up">
+    {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('analyze_accessibility') }}" data-loading="Checking accessibility…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="location">Location *</label>
+        <input id="location" name="location" placeholder="e.g. Anna Nagar, Chennai" required
+               value="{{ form.get('location','') }}" autocomplete="off">
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="user_type">Who is this for?</label>
+          <select id="user_type" name="user_type">
+            {% for u in ["Wheelchair User","Elderly","Visually Impaired","Caregiver","General Public"] %}
+            <option {% if form.get('user_type','General Public')==u %}selected{% endif %}>{{ u }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="radius_m">Search radius</label>
+          <select id="radius_m" name="radius_m">
+            {% for r, label in [(500,"500 m"),(1000,"1 km"),(2000,"2 km"),(5000,"5 km")] %}
+            <option value="{{ r }}" {% if form.get('radius_m','1000')|string == r|string %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%">Check accessibility</button>
+      <p class="muted small" style="text-align:center;margin:14px 0 0">
+        OpenStreetMap coverage varies by area — the result shows the raw counts behind the score.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}
