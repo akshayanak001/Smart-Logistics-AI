@@ -14,6 +14,9 @@ OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.openstreetmap.ru/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass.nchc.org.tw/api/interpreter",
 ]
 HEADERS = {"User-Agent": "Smart-Logistics-AI/2.0 (educational project)"}
 
