@@ -108,27 +108,42 @@ def get_weather(lat: float, lon: float, delivery_date: date) -> dict:
             "precipitation_mm": None, "precipitation_probability": None,
             "wind_kmh": None,
         }
-    try:
-        response = requests.get(
-            OPEN_METEO_URL,
-            params={
-                "latitude": lat, "longitude": lon,
-                "daily": "weather_code,precipitation_sum,"
-                         "precipitation_probability_max,wind_speed_10m_max",
-                "start_date": delivery_date.isoformat(),
-                "end_date": delivery_date.isoformat(),
-                "timezone": "Asia/Kolkata",
-            },
-            headers=HEADERS, timeout=15,
-        )
-        response.raise_for_status()
-        daily = response.json()["daily"]
-        code = int(daily["weather_code"][0])
-        precip = float(daily["precipitation_sum"][0] or 0)
-        prob = daily["precipitation_probability_max"][0]
-        wind = float(daily["wind_speed_10m_max"][0] or 0)
-    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
-        raise ServiceError("Weather service unavailable. Try again shortly.") from exc
+    last_exc = None
+    for _attempt in range(2):
+        try:
+            response = requests.get(
+                OPEN_METEO_URL,
+                params={
+                    "latitude": lat, "longitude": lon,
+                    "daily": "weather_code,precipitation_sum,"
+                             "precipitation_probability_max,wind_speed_10m_max",
+                    "start_date": delivery_date.isoformat(),
+                    "end_date": delivery_date.isoformat(),
+                    "timezone": "Asia/Kolkata",
+                },
+                headers=HEADERS, timeout=20,
+            )
+            response.raise_for_status()
+            daily = response.json()["daily"]
+            code = int(daily["weather_code"][0])
+            precip = float(daily["precipitation_sum"][0] or 0)
+            prob = daily["precipitation_probability_max"][0]
+            wind = float(daily["wind_speed_10m_max"][0] or 0)
+            break
+        except (requests.RequestException, ValueError, KeyError,
+                IndexError, TypeError) as exc:
+            last_exc = exc
+    else:
+        # Never fail the whole route analysis because the weather API is
+        # unreachable from the host; degrade honestly to a neutral risk.
+        return {
+            "label": "Weather unavailable",
+            "risk": "Medium",
+            "note": "The live weather service could not be reached, so a "
+                    "neutral Medium weather risk was assumed.",
+            "precipitation_mm": None, "precipitation_probability": None,
+            "wind_kmh": None,
+        }
 
     if code in _SEVERE_CODES or precip >= 20 or wind >= 60:
         risk = "High"
