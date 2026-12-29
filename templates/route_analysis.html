@@ -1,20 +1,89 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Route Analysis | Smart Logistics AI</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"><style>body{background:#f4f7fb}.card{border:0;border-radius:18px;box-shadow:0 7px 22px rgba(0,0,0,.07)}.hero{background:linear-gradient(135deg,#0d6efd,#6610f2);color:#fff;padding:45px 20px}</style></head>
-<body><nav class="navbar navbar-dark bg-dark"><div class="container"><a class="navbar-brand fw-bold" href="/"><i class="bi bi-truck"></i> Smart Logistics AI</a><a class="btn btn-outline-light btn-sm" href="/">Home</a></div></nav>
-<section class="hero text-center"><div class="container"><h1>Smart Route Analysis</h1><p class="mb-0">Enter logistics information; route distance, travel time and risk are calculated automatically.</p></div></section>
-<div class="container py-5"><div class="card p-4 p-md-5"><h3 class="mb-4"><i class="bi bi-geo-alt text-primary"></i> Logistics Input</h3>
-{% if error %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> {{ error }}</div>{% endif %}
-<form method="POST" action="/analyze-route"><div class="row g-4">
-<div class="col-md-6"><label class="form-label fw-semibold">Starting Location *</label><input class="form-control" name="start_location" placeholder="e.g. Salem" required></div>
-<div class="col-md-6"><label class="form-label fw-semibold">Delivery Destination *</label><input class="form-control" name="destination" placeholder="e.g. Chennai" required></div>
-<div class="col-md-6"><label class="form-label fw-semibold">Goods Type *</label><input class="form-control" name="goods_type" placeholder="e.g. Electronics" required></div>
-<div class="col-md-6"><label class="form-label fw-semibold">Package Weight (kg) *</label><input type="number" min="0" step="0.1" class="form-control" name="package_weight" required></div>
-<div class="col-md-6"><label class="form-label fw-semibold">Vehicle Type *</label><select class="form-select" name="vehicle_type" required><option value="">Select vehicle</option><option>Bike</option><option>Car</option><option>Delivery Van</option><option>Truck</option></select></div>
-<div class="col-md-6"><label class="form-label fw-semibold">Delivery Date *</label><input type="date" class="form-control" name="delivery_date" required></div>
-<div class="col-md-4"><label class="form-label">Preferred Delivery Time</label><input type="time" class="form-control" name="preferred_time"></div>
-<div class="col-md-4"><label class="form-label">Delivery Priority</label><select class="form-select" name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></div>
-<div class="col-md-4"><label class="form-label">Route Preference</label><select class="form-select" name="route_preference"><option>Balanced Recommendation</option><option>Shortest Distance</option><option>Fastest Delivery</option><option>Safer Route</option></select></div>
-<div class="col-12"><div class="alert alert-info mb-0"><strong>Automatic analysis:</strong> distance, travel time, route geometry, traffic estimate, weather condition, road risk, vehicle risk, ML risk score and route recommendation are calculated by the system.</div></div>
-<div class="col-12 text-center"><button class="btn btn-primary btn-lg px-5" type="submit"><i class="bi bi-cpu"></i> Analyze Route</button></div>
-</div></form></div></div>
-<footer class="bg-dark text-white text-center p-4"><strong>Smart Logistics AI</strong></footer></body></html>
+{% extends "base.html" %}
+{% block title %}Route Analysis · Smart Logistics AI{% endblock %}
+{% block content %}
+<section class="hero" style="padding:52px 0 64px">
+  <div class="wrap">
+    <div class="eyebrow">Route analysis</div>
+    <h1 style="font-size:2.2rem">Where is it going, and how risky is the trip?</h1>
+    <p>Distance, time and route options come from real road data. Weather is the live forecast for your delivery date.</p>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="card form-card pull-up">
+    {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('analyze_route') }}" data-loading="Analysing route…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row">
+        <div class="field">
+          <label for="start_location">Starting location *</label>
+          <input id="start_location" name="start_location" placeholder="e.g. Salem" required
+                 value="{{ form.get('start_location','') }}" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="destination">Delivery destination *</label>
+          <input id="destination" name="destination" placeholder="e.g. Chennai" required
+                 value="{{ form.get('destination','') }}" autocomplete="off">
+        </div>
+      </div>
+      <div class="swap-row">
+        <button type="button" class="swap-btn" id="swap-locations">⇅ Swap locations</button>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="goods_type">Goods type *</label>
+          <input id="goods_type" name="goods_type" placeholder="e.g. Electronics" required
+                 value="{{ form.get('goods_type','') }}">
+        </div>
+        <div class="field">
+          <label for="package_weight">Package weight (kg) *</label>
+          <input id="package_weight" name="package_weight" type="number" min="0.1" max="10000"
+                 step="0.1" required value="{{ form.get('package_weight','') }}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="vehicle_type">Vehicle type *</label>
+          <select id="vehicle_type" name="vehicle_type" required>
+            <option value="">Select vehicle</option>
+            {% for v in ["Bike","Car","Delivery Van","Truck"] %}
+            <option {% if form.get('vehicle_type')==v %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="delivery_date">Delivery date *</label>
+          <input id="delivery_date" name="delivery_date" type="date" required
+                 value="{{ form.get('delivery_date','') }}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="preferred_time">Preferred time <span class="hint">(for traffic estimate)</span></label>
+          <input id="preferred_time" name="preferred_time" type="time"
+                 value="{{ form.get('preferred_time','') }}">
+        </div>
+        <div class="field">
+          <label for="priority">Priority</label>
+          <select id="priority" name="priority">
+            {% for p in ["Normal","High","Urgent"] %}
+            <option {% if form.get('priority','Normal')==p %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="route_preference">Route preference</label>
+        <select id="route_preference" name="route_preference">
+          {% for p in ["Balanced Recommendation","Shortest Distance","Fastest Delivery","Safer Route"] %}
+          <option {% if form.get('route_preference','Balanced Recommendation')==p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%">Analyse route</button>
+      <p class="muted small" style="text-align:center;margin:14px 0 0">
+        Takes a few seconds — we query live routing and weather services.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}
