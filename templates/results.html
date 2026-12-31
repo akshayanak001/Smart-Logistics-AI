@@ -29,7 +29,7 @@
       <div class="meter"><div class="fill-{{ result.ml_risk_level }}" style="width:{{ result.ml_risk_score }}%"></div></div>
       <span class="risk-badge risk-{{ result.ml_risk_level }}">{{ result.ml_risk_level }} risk</span>
       {% else %}
-      <p style="margin-top:16px">Model not trained yet. Run <code>python ml_model.py</code> to enable ML scoring.</p>
+      <p style="margin-top:16px">ML scoring isn't available in this deployment, so the rule-based score is the one to use. Locally, run <code>python ml_model.py</code> to enable it.</p>
       {% endif %}
     </div>
     <div class="card">
