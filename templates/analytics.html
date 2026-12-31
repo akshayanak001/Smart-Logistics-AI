@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Analytics · Smart Logistics AI{% endblock %}
 {% block content %}
-<section class="hero" style="padding:52px 0 64px">
+<section class="hero hero-compact">
   <div class="wrap">
     <div class="eyebrow">Analytics</div>
-    <h1 style="font-size:2.2rem">What the data says so far</h1>
-    <p>Aggregated from every analysis stored in SQLite.</p>
+    <h1>What the data says so far</h1>
+    <p class="lede">Aggregated from every analysis stored in SQLite.</p>
   </div>
 </section>
 
 <div class="wrap">
   {% if total_routes == 0 and total_accessibility == 0 %}
-  <div class="card pull-up" style="text-align:center;padding:48px">
-    <div class="icon" style="margin:0 auto">📊</div>
+  <div class="card pull-up center" style="padding:56px 32px">
+    <div class="icon center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg></div>
     <h3>No analyses yet</h3>
     <p>Run your first route analysis and the dashboard will come to life.</p>
     <p style="margin-top:20px"><a class="btn btn-primary" href="{{ url_for('route_analysis') }}">Analyse a route</a></p>
@@ -20,7 +20,7 @@
   {% else %}
   <div class="grid grid-3 pull-up">
     <div class="card"><div class="stat">{{ total_routes }}</div><div class="stat-label">Route analyses</div></div>
-    <div class="card"><div class="stat">{{ average_risk }}<span class="muted" style="font-size:1rem">/100</span></div>
+    <div class="card"><div class="stat">{{ average_risk }}<span class="of">/100</span></div>
       <div class="stat-label">Average route risk</div></div>
     <div class="card"><div class="stat">{{ total_accessibility }}</div>
       <div class="stat-label">Accessibility checks · avg score {{ average_accessibility }}/100</div></div>
@@ -29,18 +29,18 @@
   <section class="section">
     <div class="grid grid-2">
       <div class="card">
-        <h3 style="margin-top:0">Routes by risk level</h3>
+        <h3 class="flush">Routes by risk level</h3>
         {% for label, value in [("Low", low_risk), ("Medium", medium_risk), ("High", high_risk)] %}
         <div class="bar-row"><span>{{ label }}</span>
-          <div class="bar"><div style="width:{{ (value * 100 // total_routes) if total_routes else 0 }}%"></div></div>
+          <div class="bar bar-{{ label }}"><div style="width:{{ (value * 100 // total_routes) if total_routes else 0 }}%"></div></div>
           <strong>{{ value }}</strong></div>
         {% endfor %}
       </div>
       <div class="card">
-        <h3 style="margin-top:0">Routes by weather risk</h3>
+        <h3 class="flush">Routes by weather risk</h3>
         {% for label, value in [("Low", low_weather), ("Medium", medium_weather), ("High", high_weather)] %}
         <div class="bar-row"><span>{{ label }}</span>
-          <div class="bar"><div style="width:{{ (value * 100 // total_routes) if total_routes else 0 }}%"></div></div>
+          <div class="bar bar-{{ label }}"><div style="width:{{ (value * 100 // total_routes) if total_routes else 0 }}%"></div></div>
           <strong>{{ value }}</strong></div>
         {% endfor %}
       </div>
@@ -48,8 +48,8 @@
 
     {% if recent_routes %}
     <div class="card" style="margin-top:20px">
-      <h3 style="margin-top:0">Recent route analyses</h3>
-      <table>
+      <h3 class="flush">Recent route analyses</h3>
+      <div class="table-wrap"><table>
         <thead><tr><th>Route</th><th>Distance</th><th>Risk</th><th>When</th></tr></thead>
         <tbody>
         {% for r in recent_routes %}
@@ -61,7 +61,7 @@
           </tr>
         {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </div>
     {% endif %}
   </section>

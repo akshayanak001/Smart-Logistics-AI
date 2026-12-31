@@ -4,11 +4,11 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 {% endblock %}
 {% block content %}
-<section class="hero" style="padding:48px 0 64px">
+<section class="hero hero-compact">
   <div class="wrap">
     <div class="eyebrow">Route result</div>
-    <h1 style="font-size:2.1rem">{{ result.start_location }} → {{ result.destination }}</h1>
-    <p>{{ result.distance }} km · {{ result.travel_time }} ·
+    <h1>{{ result.start_location }} → {{ result.destination }}</h1>
+    <p class="lede">{{ result.distance }} km · {{ result.travel_time }} ·
        {{ result.goods_type }} ({{ result.package_weight }} kg) by {{ result.vehicle_type }} ·
        {{ result.delivery_date }}{% if result.preferred_time %} at {{ result.preferred_time }}{% endif %}</p>
   </div>
@@ -17,25 +17,25 @@
 <div class="wrap">
   <div class="grid grid-3 pull-up">
     <div class="card">
-      <div class="stat-label">Overall risk (rule-based)</div>
-      <div class="big-score">{{ result.overall_risk }}<span class="muted" style="font-size:1.2rem">/100</span></div>
+      <div class="stat-label flush">Overall risk (rule-based)</div>
+      <div class="big-score">{{ result.overall_risk }}<span class="of">/100</span></div>
       <div class="meter"><div class="fill-{{ result.risk_level }}" style="width:{{ result.overall_risk }}%"></div></div>
       <span class="risk-badge risk-{{ result.risk_level }}">{{ result.risk_level }} risk</span>
     </div>
     <div class="card">
-      <div class="stat-label">ML risk score</div>
+      <div class="stat-label flush">ML risk score</div>
       {% if result.ml_risk_score is not none %}
-      <div class="big-score">{{ result.ml_risk_score }}<span class="muted" style="font-size:1.2rem">/100</span></div>
+      <div class="big-score">{{ result.ml_risk_score }}<span class="of">/100</span></div>
       <div class="meter"><div class="fill-{{ result.ml_risk_level }}" style="width:{{ result.ml_risk_score }}%"></div></div>
       <span class="risk-badge risk-{{ result.ml_risk_level }}">{{ result.ml_risk_level }} risk</span>
       {% else %}
-      <p style="margin-top:14px">Model not trained yet. Run <code>python ml_model.py</code> to enable ML scoring.</p>
+      <p style="margin-top:16px">Model not trained yet. Run <code>python ml_model.py</code> to enable ML scoring.</p>
       {% endif %}
     </div>
     <div class="card">
-      <div class="stat-label">Recommended route</div>
-      <div class="stat" style="font-size:1.5rem;margin-top:8px">{{ result.recommended_route.name }}</div>
-      <p style="margin-top:10px">{{ result.recommendation }}</p>
+      <div class="stat-label flush">Recommended route</div>
+      <div class="stat" style="font-size:1.5rem;margin-top:14px">{{ result.recommended_route.name }}</div>
+      <p style="margin-top:12px">{{ result.recommendation }}</p>
       <p class="muted small">{{ result.recommended_route.distance }} km · {{ result.recommended_route.time }}</p>
     </div>
   </div>
@@ -48,7 +48,7 @@
   <section class="section">
     <div class="grid grid-2">
       <div class="card">
-        <h3 style="margin-top:0">Risk breakdown</h3>
+        <h3 class="flush">Risk breakdown</h3>
         <dl>
           <div class="kv"><dt>Traffic (estimate)</dt><dd><span class="risk-badge risk-{{ result.traffic }}">{{ result.traffic }}</span></dd></div>
           <div class="kv"><dt>Weather — {{ result.weather }}</dt><dd><span class="risk-badge risk-{{ result.weather_risk }}">{{ result.weather_risk }}</span></dd></div>
@@ -56,14 +56,14 @@
           <div class="kv"><dt>Vehicle load</dt><dd><span class="risk-badge risk-{{ result.vehicle_risk }}">{{ result.vehicle_risk }}</span></dd></div>
           <div class="kv"><dt>Priority</dt><dd>{{ result.priority }}</dd></div>
         </dl>
-        <p class="muted small">{{ result.traffic_note }} {{ result.weather_note }}
+        <p class="muted small" style="margin-top:16px">{{ result.traffic_note }} {{ result.weather_note }}
           {% if result.precipitation_mm is not none %}
           Forecast rain: {{ result.precipitation_mm }} mm
           {% if result.precipitation_probability is not none %}({{ result.precipitation_probability }}% chance){% endif %},
           wind up to {{ result.wind_kmh }} km/h.{% endif %}</p>
       </div>
       <div class="card">
-        <h3 style="margin-top:0">Journey</h3>
+        <h3 class="flush">Journey</h3>
         <dl>
           <div class="kv"><dt>From</dt><dd>{{ result.start_display_name }}</dd></div>
           <div class="kv"><dt>To</dt><dd>{{ result.destination_display_name }}</dd></div>
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <h2 style="margin:40px 0 18px">Route options</h2>
+    <h2 class="section-title">Route options</h2>
     <div class="grid grid-3">
       {% for route in result.route_options %}
       <div class="card route-card {% if route.id == result.recommended_route.id %}recommended{% endif %}">
@@ -91,10 +91,10 @@
       {% endfor %}
     </div>
 
-    <p style="margin-top:36px">
-      <a class="btn btn-primary" href="{{ url_for('route_analysis') }}">Analyse another route</a>
-      <a class="btn" href="{{ url_for('analytics') }}" style="border:1.5px solid var(--line);background:#fff">View analytics</a>
-    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="{{ url_for('route_analysis') }}">Analyse another route →</a>
+      <a class="btn btn-ghost" href="{{ url_for('analytics') }}">View analytics ↗</a>
+    </div>
   </section>
 </div>
 {% endblock %}
@@ -114,7 +114,8 @@
     L.marker(end).addTo(map).bindPopup("Destination");
     if (geometry && geometry.coordinates) {
       var latlngs = geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
-      var line = L.polyline(latlngs, { color: "#2563eb", weight: 5 }).addTo(map);
+      L.polyline(latlngs, { color: "#23d65f", weight: 13, opacity: 0.22 }).addTo(map);
+      var line = L.polyline(latlngs, { color: "#23d65f", weight: 6, opacity: 0.95 }).addTo(map);
       map.fitBounds(line.getBounds(), { padding: [30, 30] });
     } else {
       map.fitBounds([start, end], { padding: [30, 30] });

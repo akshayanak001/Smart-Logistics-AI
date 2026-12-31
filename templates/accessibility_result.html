@@ -1,25 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Accessibility Result · Smart Logistics AI{% endblock %}
 {% block content %}
-<section class="hero" style="padding:48px 0 64px">
+<section class="hero hero-compact">
   <div class="wrap">
     <div class="eyebrow">Accessibility result</div>
-    <h1 style="font-size:2.1rem">{{ result.location }}</h1>
-    <p>{{ result.display_name }} · within {{ result.radius_m }} m · for {{ result.user_type }}</p>
+    <h1>{{ result.location }}</h1>
+    <p class="lede">{{ result.display_name }} · within {{ result.radius_m }} m · for {{ result.user_type }}</p>
   </div>
 </section>
 
 <div class="wrap">
   <div class="grid grid-2 pull-up">
-    <div class="card" style="text-align:center">
-      <div class="stat-label">Accessibility score</div>
-      <div class="big-score" style="margin:12px 0">{{ result.score }}<span class="muted" style="font-size:1.2rem">/100</span></div>
+    <div class="card center">
+      <div class="stat-label flush">Accessibility score</div>
+      <div class="big-score">{{ result.score }}<span class="of">/100</span></div>
       <span class="risk-badge {% if result.score >= 70 %}risk-Low{% elif result.score >= 40 %}risk-Medium{% else %}risk-High{% endif %}">
         {{ result.level }}</span>
       <p class="muted small" style="margin-top:16px">{{ result.note }}</p>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">What the score is made of</h3>
+      <h3 class="flush">What the score is made of</h3>
       {% for label, points in result.breakdown.items() %}
       <div class="bar-row">
         <span>{{ label }}</span>
@@ -36,8 +36,9 @@
       </dl>
     </div>
   </div>
-  <p style="margin-top:36px">
-    <a class="btn btn-primary" href="{{ url_for('accessibility') }}">Check another place</a>
-  </p>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('accessibility') }}">Check another place →</a>
+    <a class="btn btn-ghost" href="{{ url_for('analytics') }}">View analytics ↗</a>
+  </div>
 </div>
 {% endblock %}

@@ -22,6 +22,10 @@ scoring, an ML risk model, and accessibility scoring from real map data.
   counts shown behind the score.
 - **Analytics** — every analysis is stored in SQLite and summarised on a
   dashboard.
+- **Interface** — dark premium UI with an emerald (`#23d65f`) accent, pill
+  navigation/buttons, rounded cards and Archivo/Inter typography. The demo
+  is open — there is no login or demo account. On Vercel the ML dependencies
+  are omitted, so risk scoring is rule-based only (see `api/index.py`).
 
 ## Quick start
 

@@ -7,6 +7,7 @@
       var a = document.getElementById("start_location");
       var b = document.getElementById("destination");
       var tmp = a.value; a.value = b.value; b.value = tmp;
+      a.focus();
     });
   }
 
@@ -14,9 +15,10 @@
   document.querySelectorAll("form[data-loading]").forEach(function (form) {
     form.addEventListener("submit", function () {
       var btn = form.querySelector("button[type=submit]");
-      if (btn) {
+      if (btn && !btn.disabled) {
         btn.disabled = true;
-        btn.textContent = form.getAttribute("data-loading");
+        btn.innerHTML = '<span class="spin" aria-hidden="true"></span>';
+        btn.appendChild(document.createTextNode(form.getAttribute("data-loading")));
       }
     });
   });
@@ -30,5 +32,22 @@
       String(today.getDate()).padStart(2, "0");
     dateInput.value = iso;
     dateInput.min = iso;
+  }
+
+  // Gentle reveal-on-scroll for cards (skipped if reduced motion / no IO).
+  var reveal = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    reveal.forEach(function (el) { io.observe(el); });
+  } else {
+    reveal.forEach(function (el) { el.classList.add("in"); });
   }
 })();

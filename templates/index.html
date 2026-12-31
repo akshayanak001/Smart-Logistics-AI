@@ -1,40 +1,102 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
-  <div class="wrap">
-    <div class="eyebrow">Logistics &amp; accessibility intelligence</div>
-    <h1>Know the risk before the wheels move.</h1>
-    <p>Real road routes, live weather at the destination, an ML risk score and a
-       clear recommendation — plus accessibility scoring from real map data.</p>
-    <a class="btn btn-light" href="{{ url_for('route_analysis') }}">Start route analysis →</a>
-    <a class="btn btn-ghost" href="{{ url_for('accessibility') }}">Check accessibility</a>
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">AI-powered logistics platform</div>
+      <h1>Smart Logistics <span class="accent">AI</span></h1>
+      <p class="lede">Know the risk before the wheels move. Real road routes, live
+         weather at the destination, a transparent risk score and a clear
+         recommendation — plus accessibility scoring from real map data.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('route_analysis') }}">Analyse a route →</a>
+        <a class="btn btn-ghost" href="{{ url_for('accessibility') }}">Check accessibility ↗</a>
+      </div>
+      <div class="hero-stats">
+        <div><strong>Real roads</strong><span>OSRM routing &amp; alternatives</span></div>
+        <div><strong>Live forecast</strong><span>Open-Meteo destination weather</span></div>
+        <div><strong>Open data</strong><span>OpenStreetMap accessibility</span></div>
+      </div>
+    </div>
+
+    <div class="risk-card reveal" aria-label="Example risk score card">
+      <div class="rc-head"><span>Risk Score</span><span class="rc-tag">Example</span></div>
+      <svg class="gauge" viewBox="0 0 200 128" role="img" aria-label="Example risk score: Low, 24 out of 100">
+        <path class="track" d="M24 112 A82 82 0 0 1 176 112" fill="none" stroke-width="13"/>
+        <path class="fill" d="M24 112 A82 82 0 0 1 176 112" fill="none" stroke-width="13"
+              stroke-dasharray="258" stroke-dashoffset="196"/>
+        <text class="g-level" x="100" y="66" text-anchor="middle">Low</text>
+        <text class="g-score" x="100" y="106" text-anchor="middle">24</text>
+        <text class="g-of" x="138" y="106">/100</text>
+      </svg>
+      <div class="rc-rows">
+        <div class="rc-row"><span class="k"><i></i>Traffic (estimate)</span><span class="v">Low</span></div>
+        <div class="rc-row"><span class="k"><i class="warn"></i>Weather</span><span class="v">Moderate</span></div>
+        <div class="rc-row"><span class="k"><i></i>Road conditions</span><span class="v">Good</span></div>
+      </div>
+      <div class="route-line">
+        <span class="pin" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+        </span>
+        <span>Start</span><span class="path" aria-hidden="true"></span><span>Destination</span>
+      </div>
+    </div>
   </div>
 </section>
 
 <div class="wrap">
-  <div class="grid grid-3 pull-up">
-    <div class="card"><div class="icon">🗺️</div><h3>Real routes</h3>
-      <p>Actual road distance, travel time and alternatives from OpenStreetMap routing, drawn on a map.</p></div>
-    <div class="card"><div class="icon">🌦️</div><h3>Live weather</h3>
-      <p>Forecast for the destination on the delivery date — rain, probability and wind, not a guess.</p></div>
-    <div class="card"><div class="icon">🤖</div><h3>ML risk score</h3>
-      <p>A Random Forest model alongside a transparent rule-based score, so you can compare both.</p></div>
-    <div class="card"><div class="icon">♿</div><h3>Accessibility</h3>
-      <p>Wheelchair-accessible places, toilets, health facilities and transport stops from OpenStreetMap.</p></div>
-    <div class="card"><div class="icon">🛡️</div><h3>Honest estimates</h3>
-      <p>Traffic and road risk are heuristics — and the app says so, instead of dressing them up as live data.</p></div>
-    <div class="card"><div class="icon">📊</div><h3>Analytics</h3>
-      <p>Every analysis is stored in SQLite and summarised on the dashboard.</p></div>
+  <div class="grid grid-3">
+    <div class="card feature reveal">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></div>
+      <h3>Real routes</h3>
+      <p>Actual road distance, travel time and alternatives from OpenStreetMap routing, drawn on a map.</p>
+    </div>
+    <div class="card feature reveal">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 18a4.5 4.5 0 0 0 .4-8.97A6 6 0 0 0 6.2 10.6 4 4 0 0 0 7 18h10.5z"/><path d="M8 21h.01M12 21h.01M16 21h.01"/></svg></div>
+      <h3>Live weather</h3>
+      <p>Forecast for the destination on the delivery date — rain, probability and wind, not a guess.</p>
+    </div>
+    <div class="card feature reveal">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M8.5 13.5h.01M15.5 13.5h.01M9.5 16.5h5"/></svg></div>
+      <h3>Risk scoring</h3>
+      <p>A transparent rule-based score on every route, with an ML score alongside it where the model is available.</p>
+    </div>
+    <div class="card feature reveal">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.5" r="1.8"/><path d="M13 8v5h5l2.5 5"/><path d="M13 10.5h4M15.5 15.5a5.5 5.5 0 1 1-6.8 6.2"/></svg></div>
+      <h3>Accessibility</h3>
+      <p>Wheelchair-accessible places, toilets, health facilities and transport stops from OpenStreetMap.</p>
+    </div>
+    <div class="card feature reveal">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2 2 4-4.5"/></svg></div>
+      <h3>Honest estimates</h3>
+      <p>Traffic and road risk are heuristics — and the app says so, instead of dressing them up as live data.</p>
+    </div>
+    <div class="card feature reveal">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg></div>
+      <h3>Analytics</h3>
+      <p>Every analysis is stored in SQLite and summarised on the dashboard.</p>
+    </div>
   </div>
 
   <section class="section">
-    <div class="card">
-      <h3 style="margin-top:0">How it works</h3>
-      <div class="workflow">
+    <div class="card reveal">
+      <h3 class="flush center">How it works</h3>
+      <div class="workflow" style="margin-top:20px">
         <span>Your input</span><i>→</i><span>Geocoding</span><i>→</i>
         <span>OSRM routing</span><i>→</i><span>Live weather</span><i>→</i>
-        <span>Risk + ML</span><i>→</i><span>Recommendation</span>
+        <span>Risk scoring</span><i>→</i><span>Recommendation</span>
       </div>
+    </div>
+  </section>
+
+  <section style="padding-bottom:8px">
+    <div class="cta-card reveal">
+      <div>
+        <h2>Ready to check a delivery?</h2>
+        <p>Enter a start, a destination and a date — get real routes, live
+           weather and a risk score you can actually explain.</p>
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('route_analysis') }}">Start route analysis →</a>
     </div>
   </section>
 </div>

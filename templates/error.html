@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ code }} · Smart Logistics AI{% endblock %}
 {% block content %}
-<div class="wrap section" style="text-align:center">
-  <div class="big-score">{{ code }}</div>
-  <p class="muted">{{ message }}</p>
-  <p><a class="btn btn-primary" href="{{ url_for('home') }}">Back to home</a></p>
-</div>
+<section class="hero hero-compact">
+  <div class="wrap center">
+    <div class="eyebrow" style="justify-content:center">Smart Logistics AI</div>
+    <div class="big-score">{{ code }}</div>
+    <p class="muted">{{ message }}</p>
+    <p style="margin-top:28px"><a class="btn btn-primary" href="{{ url_for('home') }}">Back to home →</a></p>
+  </div>
+</section>
 {% endblock %}

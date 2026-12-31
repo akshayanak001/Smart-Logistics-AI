@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Route Analysis · Smart Logistics AI{% endblock %}
 {% block content %}
-<section class="hero" style="padding:52px 0 64px">
+<section class="hero hero-compact">
   <div class="wrap">
     <div class="eyebrow">Route analysis</div>
-    <h1 style="font-size:2.2rem">Where is it going, and how risky is the trip?</h1>
-    <p>Distance, time and route options come from real road data. Weather is the live forecast for your delivery date.</p>
+    <h1>Where is it going, and how risky is the trip?</h1>
+    <p class="lede">Distance, time and route options come from real road data. Weather is the live forecast for your delivery date.</p>
   </div>
 </section>
 
@@ -80,8 +80,8 @@
           {% endfor %}
         </select>
       </div>
-      <button class="btn btn-primary" type="submit" style="width:100%">Analyse route</button>
-      <p class="muted small" style="text-align:center;margin:14px 0 0">
+      <button class="btn btn-primary btn-full" type="submit">Analyse route →</button>
+      <p class="muted small form-note">
         Takes a few seconds — we query live routing and weather services.</p>
     </form>
   </div>
