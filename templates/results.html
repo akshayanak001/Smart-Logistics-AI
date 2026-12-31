@@ -106,9 +106,10 @@
     var start = {{ result.start_coordinates | tojson }};
     var end = {{ result.destination_coordinates | tojson }};
     var geometry = {{ result.recommended_route.geometry | tojson }};
-    var map = L.map("map");
+    var map = L.map("map", { zoomSnap: 0.25, zoomDelta: 0.5 });
+    map.attributionControl.setPrefix(false);
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+      attribution: "Tiles &copy; Esri",
       maxZoom: 16
     }).addTo(map);
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
@@ -120,9 +121,9 @@
       var latlngs = geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
       L.polyline(latlngs, { color: "#23d65f", weight: 13, opacity: 0.22 }).addTo(map);
       var line = L.polyline(latlngs, { color: "#23d65f", weight: 6, opacity: 0.95 }).addTo(map);
-      map.fitBounds(line.getBounds(), { padding: [30, 30] });
+      map.fitBounds(line.getBounds(), { padding: [18, 18], maxZoom: 12 });
     } else {
-      map.fitBounds([start, end], { padding: [30, 30] });
+      map.fitBounds([start, end], { padding: [18, 18], maxZoom: 12 });
     }
   })();
 </script>

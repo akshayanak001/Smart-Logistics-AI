@@ -11,7 +11,7 @@
   --display:"Archivo","Inter",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;color-scheme:dark}
+html{scroll-behavior:smooth;color-scheme:dark;scroll-padding-top:110px}
 body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);
   line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
@@ -164,7 +164,8 @@ code{background:var(--accent-tint);color:var(--accent-soft);padding:2px 8px;bord
 
 /* Forms */
 .form-card{max-width:880px;margin-left:auto;margin-right:auto;padding:38px}
-.field{margin-bottom:20px}
+.field{margin-bottom:20px;scroll-margin-top:120px}
+.field input,.field select{scroll-margin-top:120px}
 label{display:block;font-weight:600;margin-bottom:8px;font-size:.95rem}
 .hint{color:var(--muted-2);font-weight:400;font-size:.85rem}
 input,select{width:100%;padding:14px 17px;border:1.5px solid var(--line);
@@ -207,7 +208,9 @@ dl{margin:0}
 #map{height:400px;border-radius:var(--radius);border:1px solid var(--line-strong);
   position:relative;z-index:1;overflow:hidden;isolation:isolate;
   background:var(--card);box-shadow:var(--shadow)}
-#map .leaflet-control-attribution{background:rgba(4,7,5,.75);color:var(--muted)}
+#map .leaflet-control-attribution{background:rgba(4,7,5,.75);color:var(--muted);
+  max-width:calc(100% - 12px);white-space:normal;text-align:right;
+  font-size:10px;line-height:1.35;padding:2px 6px;border-radius:6px 0 0 0}
 #map .leaflet-control-attribution a{color:var(--accent-bright)}
 #map .leaflet-bar a{background:var(--card-2);color:var(--ink);border-color:var(--line)}
 .route-card{transition:transform .2s,border-color .2s}
@@ -253,6 +256,8 @@ footer nav a:hover{color:var(--accent-bright);background:var(--accent-tint)}
   .hero-grid{grid-template-columns:1fr;gap:44px}
 }
 @media(max-width:680px){
+  html{scroll-padding-top:176px}
+  .field,.field input,.field select{scroll-margin-top:186px}
   .wrap{padding:0 18px}
   .topbar .wrap{flex-wrap:wrap;gap:12px}
   /* all four links fit one row at 390px — no hidden horizontal scroll */
