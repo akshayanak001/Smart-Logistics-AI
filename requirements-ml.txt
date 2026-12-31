@@ -1,0 +1,7 @@
+# ML training/prediction deps — too large for Vercel serverless functions.
+# Installed on Render (see render.yaml) and locally for training; on Vercel
+# the app falls back to the rule-based risk score.
+pandas==2.2.3
+numpy==2.1.3
+scikit-learn==1.6.1
+joblib==1.4.2
