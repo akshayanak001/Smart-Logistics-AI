@@ -207,7 +207,6 @@ dl{margin:0}
 #map{height:400px;border-radius:var(--radius);border:1px solid var(--line-strong);
   position:relative;z-index:1;overflow:hidden;isolation:isolate;
   background:var(--card);box-shadow:var(--shadow)}
-#map .leaflet-tile{filter:invert(92%) hue-rotate(175deg) saturate(.32) brightness(.92) contrast(.95)}
 #map .leaflet-control-attribution{background:rgba(4,7,5,.75);color:var(--muted)}
 #map .leaflet-control-attribution a{color:var(--accent-bright)}
 #map .leaflet-bar a{background:var(--card-2);color:var(--ink);border-color:var(--line)}
