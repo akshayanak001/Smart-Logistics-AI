@@ -35,6 +35,21 @@ def create_app(config: dict | None = None) -> Flask:
 
     database.initialize_database(app.config["DATABASE_PATH"])
 
+    # Vercel rewrites pass the original path as ?__path=/...; restore it.
+    from urllib.parse import parse_qsl, urlencode
+    _inner = app.wsgi_app
+    def _restore_path(environ, start_response):
+        qs = parse_qsl(environ.get("QUERY_STRING", ""), keep_blank_values=True)
+        paths = [v for k, v in qs if k == "__path"]
+        if paths:
+            environ["PATH_INFO"] = paths[0] or "/"
+            environ["QUERY_STRING"] = urlencode(
+                [(k, v) for k, v in qs if k != "__path"])
+        elif environ.get("PATH_INFO", "").endswith((".py", "/api/index")):
+            environ["PATH_INFO"] = "/"
+        return _inner(environ, start_response)
+    app.wsgi_app = _restore_path
+
     @app.before_request
     def csrf_protect():
         if request.method == "POST":
