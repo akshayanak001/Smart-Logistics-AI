@@ -69,9 +69,11 @@ nav.main a.active{background:var(--accent);color:var(--accent-ink);
 .eyebrow::before{content:"";width:34px;height:2px;background:var(--accent);border-radius:2px}
 .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
 .hero-actions{display:flex;gap:14px;flex-wrap:wrap}
-.hero-stats{display:flex;margin-top:52px;flex-wrap:wrap}
-.hero-stats div{padding-right:28px;margin-right:28px;border-right:1px solid var(--line)}
-.hero-stats div:last-child{border-right:0;padding-right:0;margin-right:0}
+/* 3 equal columns: a wrapping flex row dropped the third stat onto its
+   own line in the narrower two-column hero (desktop/tablet landscape) */
+.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:52px}
+.hero-stats div{padding-right:20px;border-right:1px solid var(--line);min-width:0}
+.hero-stats div:last-child{border-right:0;padding-right:0}
 .hero-stats strong{display:block;font-family:var(--display);font-size:1.3rem;font-weight:700}
 .hero-stats span{color:var(--muted);font-size:.86rem}
 
@@ -147,7 +149,7 @@ nav.main a.active{background:var(--accent);color:var(--accent-ink);
 .big-score .of{color:var(--muted);font-size:1.2rem;font-family:var(--font);font-weight:500}
 .center{text-align:center}
 .muted{color:var(--muted)}.small{font-size:.9rem}
-code{background:var(--accent-tint);color:var(--accent-soft);padding:2px 8px;border-radius:8px;font-size:.88em}
+code{background:var(--accent-tint);color:var(--accent-soft);padding:2px 8px;border-radius:8px;font-size:.88em;white-space:nowrap}
 .js .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
 .js .reveal.in{opacity:1;transform:none}
 .cta-card{background:linear-gradient(140deg,rgba(35,214,95,.20),rgba(10,18,13,.95) 60%);
@@ -216,8 +218,11 @@ dl{margin:0}
 .route-card.recommended{border-color:var(--accent);box-shadow:0 18px 44px rgba(35,214,95,.20)}
 .tag{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:800;
   font-size:.72rem;padding:4px 12px;border-radius:999px;text-transform:uppercase;letter-spacing:.07em}
-.bar-row{display:grid;grid-template-columns:190px 1fr 52px;gap:12px;align-items:center;
-  margin:12px 0;font-size:.95rem}
+/* flexible label column: a fixed 190px label squeezed the bar to zero
+   width in two-column cards at tablet widths (~720px) */
+.bar-row{display:grid;grid-template-columns:minmax(110px,190px) minmax(48px,1fr) auto;
+  gap:12px;align-items:center;margin:12px 0;font-size:.95rem}
+.bar-row strong{white-space:nowrap}
 .bar{height:12px;background:rgba(184,255,208,.12);border-radius:999px;overflow:hidden}
 .bar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-bright))}
 .bar.bar-Medium>div{background:var(--warn)}
@@ -268,7 +273,7 @@ footer nav a:hover{color:var(--accent-bright);background:var(--accent-tint)}
   .bar-row strong{order:2;white-space:nowrap}
   /* stats stack full-width; drop the row dividers that would
      otherwise float at the right edge of each stacked item */
-  .hero-stats{flex-direction:column;gap:16px;margin-top:40px}
+  .hero-stats{grid-template-columns:1fr;gap:16px;margin-top:40px}
   .hero-stats div{padding:0 0 0 14px;margin:0;border-right:0;
     border-left:2px solid var(--accent)}
   #map{height:320px}
