@@ -42,7 +42,7 @@
 
   <section class="section" style="padding-bottom:0">
     <div id="map" role="img" aria-label="Map of the recommended route"></div>
-    <p class="muted small">Map data © OpenStreetMap contributors © CARTO · Routing by OSRM</p>
+    <p class="muted small">Map tiles © Esri · Routing by OSRM</p>
   </section>
 
   <section class="section">
@@ -107,9 +107,12 @@
     var end = {{ result.destination_coordinates | tojson }};
     var geometry = {{ result.recommended_route.geometry | tojson }};
     var map = L.map("map");
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors &copy; <a href=\"https://carto.com/attributions\">CARTO</a>",
-      subdomains: "abcd", maxZoom: 20
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+      maxZoom: 16
+    }).addTo(map);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16
     }).addTo(map);
     L.marker(start).addTo(map).bindPopup("Start");
     L.marker(end).addTo(map).bindPopup("Destination");
