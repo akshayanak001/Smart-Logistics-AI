@@ -3,12 +3,14 @@ explicitly configured path), never the process working directory, and every
 connection is closed via a context manager."""
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DEFAULT_DB_PATH = BASE_DIR / "instance" / "smart_logistics.db"
+DEFAULT_DB_PATH = (Path("/tmp/smart_logistics.db") if os.environ.get("VERCEL")
+                   else BASE_DIR / "instance" / "smart_logistics.db")
 
 
 @contextmanager
